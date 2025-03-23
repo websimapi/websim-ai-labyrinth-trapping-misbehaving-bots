@@ -1,6 +1,6 @@
 // Initialize React components for AI Labyrinth
-const { useState, useEffect, useRef, useMemo, useCallback } = React;
-const { createRoot } = ReactDOM;
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import ReactDOM from 'react-dom/client';
 
 // Import CONFIG from config.js
 import { CONFIG } from './config.js';
@@ -778,5 +778,5 @@ function CreateBotModal({ room, onClose }) {
 }
 
 // Mount the application
-const root = createRoot(document.getElementById('app'));
+const root = ReactDOM.createRoot(document.getElementById('app'));
 root.render(<App />);
