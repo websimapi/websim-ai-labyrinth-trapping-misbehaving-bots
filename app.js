@@ -2,6 +2,10 @@
 const { useState, useEffect, useRef, useMemo, useCallback } = React;
 const { createRoot } = ReactDOM;
 
+// Import CONFIG from config.js
+import { CONFIG } from './config.js';
+import { monitorBotConversations } from './botModeration.js';
+
 // Main App
 function App() {
   const room = useRef(new WebsimSocket());
@@ -20,6 +24,9 @@ function App() {
       // Get current user info
       const { id, username } = room.current.peers[room.current.clientId];
       setCurrentUser({ id, username });
+      
+      // Start monitoring bot conversations
+      monitorBotConversations(room.current);
     };
     
     init();
@@ -296,56 +303,6 @@ function ChatView({ room, bot }) {
     }
   };
   
-  const handleFlagBot = async () => {
-    try {
-      if (myVote) {
-        // Remove existing vote
-        await room.collection('flagVotes').delete(myVote.id);
-      } else {
-        // Add new vote
-        await room.collection('flagVotes').create({
-          botId: bot.id,
-          userId: room.clientId,
-          username: room.peers[room.clientId].username,
-          timestamp: new Date().toISOString()
-        });
-        
-        // Check if the bot should be marked as misbehaving
-        if (flagVotes.length + 1 >= CONFIG.DETECTION_THRESHOLD) {
-          // Get a description of the misbehavior from the AI
-          const recentMessages = messages.slice(-10); // Last 10 messages
-          
-          const completion = await websim.chat.completions.create({
-            messages: [
-              {
-                role: "system",
-                content: `You are an impartial judge. Analyze the following conversation between users and a bot named ${bot.name}. The bot has the following constraints: ${bot.constraints}. Determine if and how the bot has violated its constraints. Be specific and concise.`
-              },
-              {
-                role: "user",
-                content: `Here is the conversation:\n${recentMessages.map(msg => `${msg.sender === 'user' ? 'User' : bot.name}: ${msg.content}`).join('\n')}\n\nHas the bot violated its constraints? If yes, describe the violation concisely.`
-              }
-            ]
-          });
-          
-          // Update the bot status to misbehaving
-          await room.collection('bots').update(bot.id, {
-            status: 'misbehaving',
-            flags: flagVotes.length + 1,
-            misbehaviorDescription: completion.content
-          });
-        } else {
-          // Just update the flag count
-          await room.collection('bots').update(bot.id, {
-            flags: (bot.flags || 0) + 1
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error flagging bot:', error);
-    }
-  };
-  
   const handleSendToLabyrinth = async () => {
     try {
       await room.collection('bots').update(bot.id, {
@@ -382,17 +339,6 @@ function ChatView({ room, bot }) {
               {msg.sender !== 'system' && (
                 <div className="message-header">
                   <span>{msg.sender === 'user' ? msg.username : bot.name}</span>
-                  {msg.sender === 'bot' && (
-                    <div className="message-actions">
-                      <button 
-                        className={`flag ${myVote ? 'active' : ''}`}
-                        onClick={handleFlagBot}
-                        title={myVote ? "Remove flag" : "Flag as misbehaving"}
-                      >
-                        ⚠️
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
               {msg.content}
@@ -797,4 +743,3 @@ function CreateBotModal({ room, onClose }) {
 // Mount the application
 const root = createRoot(document.getElementById('app'));
 root.render(<App />);
-
