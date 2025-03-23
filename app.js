@@ -1,6 +1,6 @@
 // Initialize React components for AI Labyrinth
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import ReactDOM from 'react-dom/client';
+import * as ReactDOM from 'react-dom/client';
 
 // Import CONFIG from config.js
 import { CONFIG } from './config.js';
