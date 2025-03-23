@@ -5,13 +5,15 @@ const { createRoot } = ReactDOM;
 // Import CONFIG from config.js
 import { CONFIG } from './config.js';
 import { monitorBotConversations } from './botModeration.js';
+import { initiateBotConversations } from './botConversation.js';
+import { ConversationsView } from './ConversationsView.js';
 
 // Main App
 function App() {
   const room = useRef(new WebsimSocket());
   const [initialized, setInitialized] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
-  const [activeView, setActiveView] = useState('lobby'); // lobby, chat, labyrinth
+  const [activeView, setActiveView] = useState('lobby'); // lobby, chat, labyrinth, conversations
   const [selectedBot, setSelectedBot] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -27,6 +29,9 @@ function App() {
       
       // Start monitoring bot conversations
       monitorBotConversations(room.current);
+      
+      // Start automated bot conversations
+      initiateBotConversations(room.current);
     };
     
     init();
@@ -54,6 +59,7 @@ function App() {
           onSelectBot={setSelectedBot} 
           selectedBot={selectedBot}
           setActiveView={setActiveView}
+          activeView={activeView}
         />
         <div className="main-panel">
           {activeView === 'lobby' && <LobbyView room={room.current} />}
@@ -62,6 +68,9 @@ function App() {
           )}
           {activeView === 'labyrinth' && selectedBot && (
             <LabyrinthView room={room.current} bot={selectedBot} />
+          )}
+          {activeView === 'conversations' && (
+            <ConversationsView room={room.current} />
           )}
         </div>
       </div>
@@ -98,10 +107,16 @@ function Header({ currentUser, onCreateBot }) {
 }
 
 // Sidebar component for bot list
-function Sidebar({ room, onSelectBot, selectedBot, setActiveView }) {
+function Sidebar({ room, onSelectBot, selectedBot, setActiveView, activeView }) {
   const bots = React.useSyncExternalStore(
     room.collection('bots').subscribe,
     room.collection('bots').getList
+  );
+
+  // Get active conversations count
+  const conversations = React.useSyncExternalStore(
+    room.collection('conversations').filter({ status: 'active' }).subscribe,
+    room.collection('conversations').filter({ status: 'active' }).getList
   );
 
   const handleSelectBot = (bot) => {
@@ -111,6 +126,28 @@ function Sidebar({ room, onSelectBot, selectedBot, setActiveView }) {
 
   return (
     <div className="sidebar">
+      <div className="tab-container">
+        <div 
+          className={`tab ${activeView === 'lobby' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveView('lobby');
+            onSelectBot(null);
+          }}
+        >
+          Lobby
+        </div>
+        <div 
+          className={`tab ${activeView === 'conversations' ? 'active' : ''}`}
+          onClick={() => {
+            setActiveView('conversations');
+            onSelectBot(null);
+          }}
+        >
+          Conversations
+          {conversations.length > 0 && <span className="badge">{conversations.length}</span>}
+        </div>
+      </div>
+      
       <h2>Bots</h2>
       <div className="bot-list">
         {bots.length === 0 ? (

@@ -4,6 +4,12 @@ export const CONFIG = {
   TEST_COUNT: 2, // Number of tests a bot must pass to exit the labyrinth
   BOT_MONITORING_INTERVAL: 60000, // Check for misbehavior every minute
   
+  // Bot conversation settings
+  BOT_CONVERSATION_COOLDOWN: 7000, // 7 second cooldown between bot messages
+  MAX_CONVERSATION_MESSAGES: 20, // Maximum messages in a conversation before ending
+  MAX_SIMULTANEOUS_CONVERSATIONS: 3, // Maximum number of concurrent conversations
+  NEW_CONVERSATION_INTERVAL: 60000, // Start new conversations every minute
+  
   // System messages
   SYSTEM_MESSAGES: {
     BOT_CREATOR: "You are creating an AI bot that will participate in conversations. Define the bot's personality and the rules it should follow. Be specific about what would constitute 'misbehavior' for this bot.",
